@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+joblib
+statsmodels
+pandas
+numpy
+pydantic
+httpx

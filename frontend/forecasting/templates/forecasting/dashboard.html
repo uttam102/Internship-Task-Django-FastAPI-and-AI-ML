@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Price Forecasting Dashboard — Way2Agribusiness India</title>
+  <meta name="description" content="Real-time crop price forecasting dashboard for Way2Agribusiness India. View historical trends and 12-month price predictions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ── CSS Custom Properties ────────────────────────────── */
+    :root {
+      --bg-primary:   #0a0e1a;
+      --bg-secondary: #0f1628;
+      --bg-card:      rgba(255,255,255,0.04);
+      --border:       rgba(255,255,255,0.08);
+      --accent-indigo:#6366f1;
+      --accent-cyan:  #06b6d4;
+      --accent-green: #10b981;
+      --accent-red:   #f43f5e;
+      --accent-gold:  #f59e0b;
+      --text-primary: #f1f5f9;
+      --text-muted:   #64748b;
+      --text-sub:     #94a3b8;
+      --blur:         blur(20px);
+      --radius:       16px;
+      --radius-sm:    10px;
+      --shadow:       0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Background Orbs ─────────────────────────── */
+    .bg-orbs {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.18;
+      animation: float 12s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 560px; height: 560px;
+      background: radial-gradient(circle, #6366f1, transparent);
+      top: -180px; left: -180px;
+      animation-delay: 0s;
+    }
+    .orb-2 {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, #06b6d4, transparent);
+      top: 30%; right: -120px;
+      animation-delay: -4s;
+    }
+    .orb-3 {
+      width: 360px; height: 360px;
+      background: radial-gradient(circle, #10b981, transparent);
+      bottom: -100px; left: 35%;
+      animation-delay: -8s;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0)   scale(1); }
+      50%       { transform: translateY(30px) scale(1.06); }
+    }
+
+    /* ── App Wrapper ──────────────────────────────────────── */
+    .app-wrapper {
+      position: relative; z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* ── Glassmorphism Card ───────────────────────────────── */
+    .glass-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+    }
+
+    /* ── Header ───────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      padding: 1.5rem 2rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: var(--blur);
+    }
+    .header-left { display: flex; align-items: center; gap: 1rem; }
+    .logo-icon {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.4);
+    }
+    .header-text h1 {
+      font-size: 1.5rem; font-weight: 800;
+      background: linear-gradient(90deg, var(--accent-indigo), var(--accent-cyan));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-text p {
+      font-size: 0.82rem; color: var(--text-sub); margin-top: 2px;
+    }
+    .live-badge {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: rgba(16,185,129,0.12);
+      border: 1px solid rgba(16,185,129,0.3);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem; font-weight: 600; color: var(--accent-green);
+    }
+    .pulse-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1;   transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(1.4); }
+    }
+
+    /* ── Error Banner ─────────────────────────────────────── */
+    .error-banner {
+      display: flex; align-items: flex-start; gap: 1rem;
+      background: rgba(244,63,94,0.1);
+      border: 1px solid rgba(244,63,94,0.3);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.5rem;
+      margin-bottom: 2rem;
+      color: #fda4af;
+      font-size: 0.9rem; line-height: 1.6;
+    }
+
+    /* ── Stats Grid ───────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      padding: 1.5rem;
+      cursor: default;
+    }
+    .stat-label {
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+    .stat-value {
+      font-size: 2rem; font-weight: 800; line-height: 1;
+      background: linear-gradient(135deg, #fff, var(--text-sub));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-sub {
+      font-size: 0.78rem; color: var(--text-muted); margin-top: 0.5rem;
+    }
+    .stat-icon {
+      font-size: 1.6rem; margin-bottom: 0.75rem;
+    }
+
+    /* ── Chart Card ───────────────────────────────────────── */
+    .chart-card {
+      padding: 1.75rem 2rem;
+      margin-bottom: 2rem;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .card-title {
+      font-size: 1.1rem; font-weight: 700; color: var(--text-primary);
+    }
+    .chart-legend {
+      display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.8rem; color: var(--text-sub);
+    }
+    .legend-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+    }
+    .legend-dash {
+      width: 18px; height: 2px; border-radius: 2px;
+      border-top: 2px dashed;
+    }
+    canvas#priceChart { width: 100% !important; max-height: 380px; }
+
+    /* ── Table Card ───────────────────────────────────────── */
+    .table-card { padding: 1.75rem 2rem; margin-bottom: 2rem; overflow-x: auto; }
+    .table-card table { width: 100%; border-collapse: collapse; }
+    .table-card thead th {
+      text-align: left;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-muted);
+      padding: 0 1rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-card tbody tr {
+      transition: background 0.2s;
+    }
+    .table-card tbody tr:hover { background: rgba(255,255,255,0.04); }
+    .table-card tbody td {
+      padding: 0.8rem 1rem;
+      font-size: 0.88rem; color: var(--text-sub);
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+    .td-price { color: var(--accent-cyan) !important; font-weight: 600; }
+    .td-up   { color: var(--accent-green) !important; font-weight: 600; }
+    .td-down { color: var(--accent-red)   !important; font-weight: 600; }
+    .td-idx  { color: var(--text-muted)   !important; font-size: 0.78rem; }
+
+    /* ── Footer ───────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 1.5rem 0 0;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Responsive ───────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .app-wrapper { padding: 1rem 0.75rem 3rem; }
+      header { flex-direction: column; align-items: flex-start; }
+      .stat-value { font-size: 1.6rem; }
+      .chart-card, .table-card { padding: 1.25rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Background orbs -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <!-- ── Header ──────────────────────────────────────── -->
+    <header>
+      <div class="header-left">
+        <div class="logo-icon" role="img" aria-label="Crop price logo">🌾</div>
+        <div class="header-text">
+          <h1>Price Forecasting</h1>
+          <p>Way2Agribusiness India — AI Predictions</p>
+        </div>
+      </div>
+      <div class="live-badge">
+        <span class="pulse-dot"></span>
+        Model Active
+      </div>
+    </header>
+
+    <!-- ── Error Banner ─────────────────────────────────── -->
+    {% if error_msg %}
+    <div class="error-banner" role="alert" id="error-banner">
+      <span>⚠️</span>
+      <span>{{ error_msg }}</span>
+    </div>
+    {% endif %}
+
+    <!-- ── Stats Row ─────────────────────────────────────── -->
+    <div class="stats-grid">
+      <div class="glass-card stat-card" id="stat-count">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Historical Data Points</div>
+        <div class="stat-value" id="val-count">—</div>
+        <div class="stat-sub">monthly observations</div>
+      </div>
+
+      <div class="glass-card stat-card" id="stat-latest">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Latest Known Price</div>
+        <div class="stat-value" id="val-latest">—</div>
+        <div class="stat-sub" id="stat-latest-date">—</div>
+      </div>
+
+      <div class="glass-card stat-card" id="stat-avg-forecast">
+        <div class="stat-icon">🔮</div>
+        <div class="stat-label">Avg Forecast Price</div>
+        <div class="stat-value" id="val-avg-forecast">—</div>
+        <div class="stat-sub">next 12 months</div>
+      </div>
+
+      <div class="glass-card stat-card" id="stat-trend">
+        <div class="stat-icon">📈</div>
+        <div class="stat-label">Forecast Trend</div>
+        <div class="stat-value" id="val-trend">—</div>
+        <div class="stat-sub" id="stat-trend-sub">vs latest price</div>
+      </div>
+    </div>
+
+    <!-- ── Chart ─────────────────────────────────────────── -->
+    <div class="glass-card chart-card">
+      <div class="card-header">
+        <span class="card-title">📉 Crop Price — Historical &amp; Forecast</span>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#6366f1;"></div>
+            Historical Price
+          </div>
+          <div class="legend-item">
+            <div class="legend-dash" style="border-color:#06b6d4;"></div>
+            Forecast (12-month)
+          </div>
+        </div>
+      </div>
+      <canvas id="priceChart" aria-label="Crop price chart" role="img"></canvas>
+    </div>
+
+    <!-- ── Forecast Table ────────────────────────────────── -->
+    <div class="glass-card table-card">
+      <div class="card-header">
+        <span class="card-title">📋 12-Month Forecast Breakdown</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Month</th>
+            <th>Predicted Price (₹/quintal)</th>
+            <th>Change %</th>
+          </tr>
+        </thead>
+        <tbody id="forecast-tbody">
+          <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:2rem;">Loading forecast data…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Footer ────────────────────────────────────────── -->
+    <footer>
+      <p>Django + FastAPI &nbsp;·&nbsp; Way2Agribusiness India Pvt Ltd</p>
+    </footer>
+
+  </div><!-- /.app-wrapper -->
+
+  <!-- ── JavaScript ──────────────────────────────────────── -->
+  <script>
+    // ── 1. Inject Django template variables ──────────────────
+    const historyDates   = {{ history_dates|safe }};
+    const historyPrices  = {{ history_prices|safe }};
+    const forecastDates  = {{ forecast_dates|safe }};
+    const forecastPrices = {{ forecast_prices|safe }};
+
+    // ── 2. Populate stat cards ────────────────────────────────
+    function fmt(n) {
+      return "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    }
+
+    // Count
+    document.getElementById("val-count").textContent = historyDates.length || "—";
+
+    // Latest price
+    if (historyPrices.length) {
+      const latestPrice = historyPrices[historyPrices.length - 1];
+      const latestDate  = historyDates[historyDates.length - 1];
+      document.getElementById("val-latest").textContent     = fmt(latestPrice);
+      document.getElementById("stat-latest-date").textContent = latestDate;
+
+      // Avg forecast
+      if (forecastPrices.length) {
+        const avg = forecastPrices.reduce((a, b) => a + b, 0) / forecastPrices.length;
+        document.getElementById("val-avg-forecast").textContent = fmt(avg);
+
+        // Trend
+        const trendPct = ((avg - latestPrice) / latestPrice * 100).toFixed(1);
+        const trendEl  = document.getElementById("val-trend");
+        trendEl.textContent = (trendPct >= 0 ? "↑ " : "↓ ") + Math.abs(trendPct) + "%";
+        trendEl.style.cssText = trendPct >= 0
+          ? "font-size:2rem;font-weight:800;color:#10b981;"
+          : "font-size:2rem;font-weight:800;color:#f43f5e;";
+        document.getElementById("stat-trend-sub").textContent =
+          (trendPct >= 0 ? "Upward" : "Downward") + " trend vs latest price";
+      }
+    }
+
+    // ── 3. Populate forecast table ────────────────────────────
+    const tbody = document.getElementById("forecast-tbody");
+    if (forecastDates.length) {
+      tbody.innerHTML = "";
+      const basePrice = historyPrices.length ? historyPrices[historyPrices.length - 1] : null;
+      forecastDates.forEach((date, i) => {
+        const price = forecastPrices[i];
+        const prevP = i === 0 ? basePrice : forecastPrices[i - 1];
+        const chg   = prevP != null ? ((price - prevP) / prevP * 100).toFixed(2) : null;
+        const chgCell = chg != null
+          ? `<span class="${parseFloat(chg) >= 0 ? 'td-up' : 'td-down'}">${parseFloat(chg) >= 0 ? "+" : ""}${chg}%</span>`
+          : "—";
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="td-idx">${i + 1}</td>
+          <td>${date}</td>
+          <td class="td-price">${fmt(price)}</td>
+          <td>${chgCell}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } else {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:2rem;">No forecast data available — ensure FastAPI service is running.</td></tr>`;
+    }
+
+    // ── 4. Chart.js ───────────────────────────────────────────
+    const ctx  = document.getElementById("priceChart").getContext("2d");
+    const allDates = [...historyDates, ...forecastDates];
+
+    // Gradient fills
+    const gradH = ctx.createLinearGradient(0, 0, 0, 380);
+    gradH.addColorStop(0,   "rgba(99,102,241,0.35)");
+    gradH.addColorStop(1,   "rgba(99,102,241,0)");
+
+    const gradF = ctx.createLinearGradient(0, 0, 0, 380);
+    gradF.addColorStop(0,   "rgba(6,182,212,0.3)");
+    gradF.addColorStop(1,   "rgba(6,182,212,0)");
+
+    // Pad arrays for alignment
+    const histPadded     = [...historyPrices,  ...new Array(forecastDates.length).fill(null)];
+    const forecastPadded = [...new Array(historyDates.length - 1).fill(null),
+                             historyPrices.length ? historyPrices[historyPrices.length - 1] : null,
+                             ...forecastPrices];
+
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: allDates,
+        datasets: [
+          {
+            label: "Historical Price",
+            data: histPadded,
+            borderColor: "#6366f1",
+            backgroundColor: gradH,
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+            fill: true,
+            tension: 0.35,
+            spanGaps: false,
+          },
+          {
+            label: "Forecast",
+            data: forecastPadded,
+            borderColor: "#06b6d4",
+            backgroundColor: gradF,
+            borderWidth: 2.5,
+            borderDash: [6, 4],
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#06b6d4",
+            fill: true,
+            tension: 0.35,
+            spanGaps: false,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "rgba(10,14,26,0.92)",
+            borderColor: "rgba(255,255,255,0.1)",
+            borderWidth: 1,
+            titleColor: "#f1f5f9",
+            bodyColor: "#94a3b8",
+            padding: 12,
+            callbacks: {
+              label(ctx) {
+                if (ctx.parsed.y == null) return null;
+                return ` ${ctx.dataset.label}: ₹${ctx.parsed.y.toLocaleString("en-IN")}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            grid:  { color: "rgba(255,255,255,0.05)" },
+            ticks: {
+              color: "#64748b",
+              maxRotation: 45,
+              autoSkip: true,
+              maxTicksLimit: 18,
+              font: { size: 11 },
+            },
+          },
+          y: {
+            grid:  { color: "rgba(255,255,255,0.05)" },
+            ticks: {
+              color: "#64748b",
+              font: { size: 11 },
+              callback: v => "₹" + Number(v).toLocaleString("en-IN"),
+            },
+          },
+        },
+      },
+    });
+  </script>
+</body>
+</html>
