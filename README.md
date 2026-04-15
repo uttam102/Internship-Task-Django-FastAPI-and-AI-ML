@@ -62,8 +62,8 @@ graph TD
     <th>FastAPI Inference Engine (Swagger)</th>
   </tr>
   <tr>
-    <td><img src="./assests/img/127.0.0.1_8000_.png" alt="Django Analytics Dashboard" width="100%"></td>
-    <td><img src="./assests/img/127.0.0.1_8001_docs.png" alt="FastAPI Inference Engine (Swagger)" width="100%"></td>
+    <td><img src="./assets/img/dashboard-preview.png" alt="Django Analytics Dashboard" width="100%"></td>
+    <td><img src="./assets/img/api-preview.png" alt="FastAPI Inference Engine (Swagger)" width="100%"></td>
   </tr>
 </table>
 
