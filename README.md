@@ -125,5 +125,6 @@ The system includes built-in monitoring for **Data Drift** and **Model Performan
 
 ## 🤝 Contact
 **Uttam Kalsariya**  
-📧 [uttamkalsariya@gmail.com](mailto:uttamkalsariya@gmail.com)  
-📱 +91 8000651264
+- 📧 Email: [uttamkalsariya2@gmail.com](mailto:uttamkalsariya2@gmail.com)
+- 🐙 GitHub: [@uttam-kalsariya](https://github.com/uttam-kalsariya)
+- 💼 LinkedIn: [Uttam Kalsariya](https://www.linkedin.com/in/uttam-kalsariya/)
